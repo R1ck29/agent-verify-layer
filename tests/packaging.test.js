@@ -123,3 +123,17 @@ test('claude plugin validate accepts the manifests (skipped when the claude CLI 
   assert.match(result.stdout + result.stderr, /Validation passed|✔/i);
   assert.doesNotMatch(result.stdout, /Found \d+ error/i);
 });
+
+test('every shipped SKILL.md has one source: no byte-identical copies under skills/ and codex/skills/', () => {
+  assert.throws(() => fs.lstatSync(path.join(ROOT, 'codex', 'skills', 'verify2')), { code: 'ENOENT' }, 'codex/skills/verify2 was removed: install-codex.js reads skills/verify2 for both agents');
+  const found = new Map();
+  for (const dir of ['skills', 'codex/skills']) {
+    for (const name of fs.readdirSync(path.join(ROOT, dir))) {
+      const file = path.join(dir, name, 'SKILL.md');
+      if (!fs.existsSync(path.join(ROOT, file))) continue;
+      const text = read(file);
+      assert.ok(!found.has(text), `${file} is a byte-identical copy of ${found.get(text)}; keep one file and point the installer at it (scripts/lib/install-codex.js)`);
+      found.set(text, file);
+    }
+  }
+});
