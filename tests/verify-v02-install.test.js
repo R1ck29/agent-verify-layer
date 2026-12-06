@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { INSTALL, Repo, VL, run, fakeCodex, withPrependedPath } = require('./helpers');
+const { ROOT, INSTALL, Repo, VL, run, fakeCodex, withPrependedPath } = require('./helpers');
 const { splitCommand } = require('../scripts/lib/shellquote');
 
 const foreignStop = { hooks: [{type: 'command', command: 'other-stop'}] };
@@ -64,6 +64,7 @@ for (const agent of ['claude', 'codex']) {
     result = install(repo, ...args, '--apply');
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const guide = fs.readFileSync(skill, 'utf8');
+    assert.equal(guide, fs.readFileSync(path.join(ROOT, 'skills', 'verify2', 'SKILL.md'), 'utf8'));
     for (const token of ['name: verify2', 'inputFiles', 'entryAdditionQuote', '--withdraw', 't.plan(1)']) {
       assert.ok(guide.includes(token), token);
     }
