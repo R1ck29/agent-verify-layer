@@ -64,7 +64,7 @@ for (const agent of ['claude', 'codex']) {
     result = install(repo, ...args, '--apply');
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const guide = fs.readFileSync(skill, 'utf8');
-    assert.equal(guide, fs.readFileSync(path.join(ROOT, 'skills', 'verify2', 'SKILL.md'), 'utf8'));
+    assert.ok(fs.readFileSync(skill).equals(fs.readFileSync(path.join(ROOT, 'skills', 'verify2', 'SKILL.md'))), 'installed verify2 skill differs from skills/verify2/SKILL.md');
     for (const token of ['name: verify2', 'inputFiles', 'entryAdditionQuote', '--withdraw', 't.plan(1)']) {
       assert.ok(guide.includes(token), token);
     }
