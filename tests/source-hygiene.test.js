@@ -22,13 +22,13 @@ function silentCatches(file) {
   const comments = [];
   const ast = acorn.parse(fs.readFileSync(file, 'utf8'), {
     ecmaVersion: 'latest', sourceType: file.endsWith('.mjs') ? 'module' : 'script', allowHashBang: true, locations: true,
-    onComment: (block, text, start, end) => comments.push({ start, end }),
+    onComment: (block, text, start, end) => comments.push({ start, end, text: text.trim() }),
   });
   const found = [];
   (function walk(node) {
     if (!node || typeof node.type !== 'string') return;
-    if (node.type === 'CatchClause' && node.body.body.length === 0
-        && !comments.some((c) => c.start > node.body.start && c.end < node.body.end)) {
+    const reasoned = (c) => c.start > node.body.start && c.end < node.body.end && c.text.length >= 8 && !/^(todo|fixme|ignore|noop)\b/i.test(c.text);
+    if (node.type === 'CatchClause' && node.body.body.every((s) => s.type === 'EmptyStatement') && !comments.some(reasoned)) {
       found.push(`${path.relative(ROOT, file)}:${node.loc.start.line}`);
     }
     for (const value of Object.values(node)) {
@@ -45,10 +45,17 @@ test('no silent catch in scripts/: an empty catch block must say why the error i
 });
 
 test('the silent-catch check recognises an empty catch', () => {
+  // lines 1-3 are silent, 4-5 are fine
   const tmp = path.join(require('node:os').tmpdir(), `vl-silent-${process.pid}.js`);
-  fs.writeFileSync(tmp, 'try { x(); } catch (e) {}\ntry { x(); } catch { /* reason */ }\n');
+  fs.writeFileSync(tmp, [
+    'try { x(); } catch (e) {}',
+    'try { x(); } catch {;}',
+    'try { x(); } catch { /* TODO */ }',
+    'try { x(); } catch { /* the file may already be gone */ }',
+    'try { x(); } catch (e) { log(e); }',
+  ].join('\n') + '\n');
   try {
-    assert.equal(silentCatches(tmp).length, 1);
+    assert.deepEqual(silentCatches(tmp).map((l) => l.split(':').pop()), ['1', '2', '3']);
   } finally {
     fs.rmSync(tmp, { force: true });
   }
