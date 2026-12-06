@@ -9,9 +9,10 @@ const { loadChecklist } = require('../scripts/lib/checklist');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
 const json = (...p) => JSON.parse(read(...p));
 
-test('distribution manifests agree on version 0.2.0 and there is no LICENSE (private)', () => {
+test('distribution manifests agree with VERSION, CHANGELOG has its heading, and there is no LICENSE (private)', () => {
   const v = read('VERSION').trim();
-  assert.equal(v, '0.2.0');
+  assert.match(v, /^\d+\.\d+\.\d+$/);
+  assert.ok(new RegExp(`^## \\[${v.replace(/\./g, '\\.')}\\] - \\d{4}-\\d{2}-\\d{2}$`, 'm').test(read('CHANGELOG.md')), `CHANGELOG.md needs a "## [${v}] - YYYY-MM-DD" heading for VERSION ${v}`);
   assert.equal(json('package.json').version, v);
   assert.equal(json('.claude-plugin', 'plugin.json').version, v);
   const mp = json('.claude-plugin', 'marketplace.json');
