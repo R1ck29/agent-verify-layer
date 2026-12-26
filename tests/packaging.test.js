@@ -126,6 +126,18 @@ test('claude plugin validate accepts the manifests (skipped when the claude CLI 
   assert.doesNotMatch(result.stdout, /Found \d+ error/i);
 });
 
+test('workflow actions are pinned to a full commit SHA, never a movable tag', () => {
+  const dir = path.join(ROOT, '.github', 'workflows');
+  const bad = [];
+  for (const name of fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
+    for (const [i, line] of fs.readFileSync(path.join(dir, name), 'utf8').split('\n').entries()) {
+      const m = line.match(/^\s*-?\s*["']?uses["']?:\s*["']?([^\s"'#]+)/);
+      if (m && !m[1].startsWith('./') && !/@([0-9a-f]{40}|sha256:[0-9a-f]{64})$/.test(m[1])) bad.push(`${name}:${i + 1} ${m[1]}`);
+    }
+  }
+  assert.deepEqual(bad, [], 'pin each action as `owner/name@<40-char commit sha> # vX.Y.Z` (gh api repos/<owner>/<name>/git/ref/tags/<tag> gives the sha)');
+});
+
 test('every shipped SKILL.md has one source: no byte-identical copies under skills/ and codex/skills/', () => {
   assert.throws(() => fs.lstatSync(path.join(ROOT, 'codex', 'skills', 'verify2')), { code: 'ENOENT' }, 'codex/skills/verify2 was removed: install-codex.js reads skills/verify2 for both agents');
   const found = new Map();
