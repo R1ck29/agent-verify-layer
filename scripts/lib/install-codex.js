@@ -176,7 +176,7 @@ function handleRepoSkill(opts, report, { name = 'verify', directory = '.agents',
 function runV02Skill(opts) {
   const agent = opts.agent || 'claude';
   const directory = agent === 'codex' ? '.agents' : '.claude';
-  const source = agent === 'codex' ? path.join(ROOT, 'codex', 'skills', 'verify2') : path.join(ROOT, 'skills', 'verify2');
+  const source = path.join(ROOT, 'skills', 'verify2');
   const report = { action: opts.action, agent, scope: 'project',
     settingsFile: `${directory}/skills/verify2`, targets: [], changes: [], notes: [], wrote: [] };
   try {
